@@ -1,7 +1,12 @@
 import { db } from "../db.js";
+import { getCache, setCache } from "../redisClient.js";
 
 /** MARKET SUMMARY */
 export async function marketSummary() {
+  const cacheKey = "market:summary";
+  const cached = await getCache(cacheKey);
+  if (cached) return cached;
+
   const q = `
     SELECT symbol, price, change
     FROM (
@@ -19,12 +24,19 @@ export async function marketSummary() {
     ORDER BY open_time DESC
     LIMIT 100;
   `;
-  return (await db.query(q)).rows;
+
+  const result = (await db.query(q)).rows;
+  await setCache(cacheKey, result, 30); // 30s
+  return result;
 }
 
 
 /** HEATMAP */
 export async function heatmap() {
+  const cacheKey = "market:heatmap";
+  const cached = await getCache(cacheKey);
+  if (cached) return cached;
+
   const q = `
     SELECT 
       symbol,
@@ -35,12 +47,19 @@ export async function heatmap() {
     WHERE interval = '1h'
     GROUP BY symbol;
   `;
-  return (await db.query(q)).rows;
+
+  const result = (await db.query(q)).rows;
+  await setCache(cacheKey, result, 60); // 1 min
+  return result;
 }
 
 
 /** TOP GAINERS */
 export async function topGainers(limit = 10) {
+  const cacheKey = `market:topGainers:${limit}`;
+  const cached = await getCache(cacheKey);
+  if (cached) return cached;
+
   const q = `
     SELECT symbol, pct
     FROM (
@@ -65,12 +84,19 @@ export async function topGainers(limit = 10) {
     ORDER BY pct DESC
     LIMIT $1;
   `;
-  return (await db.query(q, [limit])).rows;
+
+  const result = (await db.query(q, [limit])).rows;
+  await setCache(cacheKey, result, 30);
+  return result;
 }
 
 
 /** TOP LOSERS */
 export async function topLosers(limit = 10) {
+  const cacheKey = `market:topLosers:${limit}`;
+  const cached = await getCache(cacheKey);
+  if (cached) return cached;
+
   const q = `
     SELECT symbol, pct
     FROM (
@@ -95,12 +121,19 @@ export async function topLosers(limit = 10) {
     ORDER BY pct ASC
     LIMIT $1;
   `;
-  return (await db.query(q, [limit])).rows;
+
+  const result = (await db.query(q, [limit])).rows;
+  await setCache(cacheKey, result, 30);
+  return result;
 }
 
 
 /** DOMINANCE */
 export async function dominance() {
+  const cacheKey = "market:dominance";
+  const cached = await getCache(cacheKey);
+  if (cached) return cached;
+
   const q = `
     SELECT symbol, SUM(volume) AS vol
     FROM candles
@@ -108,5 +141,8 @@ export async function dominance() {
     ORDER BY vol DESC
     LIMIT 10;
   `;
-  return (await db.query(q)).rows;
+
+  const result = (await db.query(q)).rows;
+  await setCache(cacheKey, result, 300); // 5 min
+  return result;
 }
