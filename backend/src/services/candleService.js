@@ -1,5 +1,5 @@
 import { db } from "../db.js";
-import { getCache, setCache } from "../redisClient.js";
+import { getCache, setCache, getNamespaceVersion } from "../redisClient.js";
 
 // TTLs
 const TTL_LATEST = 3;
@@ -11,8 +11,15 @@ function key(...parts) {
   return ["candles", ...parts].join(":");
 }
 
+const VERSION_NS = "candles";
+
+async function versionedKey(type, symbol, interval, ...parts) {
+  const version = await getNamespaceVersion(VERSION_NS, symbol, interval);
+  return key(type, symbol, interval, version, ...parts);
+}
+
 export async function getLatest(symbol, interval) {
-  const redisKey = key("latest", symbol, interval);
+  const redisKey = await versionedKey("latest", symbol, interval);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -30,7 +37,7 @@ export async function getLatest(symbol, interval) {
 }
 
 export async function getRange(symbol, interval, start, end) {
-  const redisKey = key("range", symbol, interval, start, end);
+  const redisKey = await versionedKey("range", symbol, interval, start, end);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -48,7 +55,7 @@ export async function getRange(symbol, interval, start, end) {
 }
 
 export async function getCompressed(symbol, interval, limit = 500) {
-  const redisKey = key("compressed", symbol, interval, limit);
+  const redisKey = await versionedKey("compressed", symbol, interval, limit);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -77,7 +84,7 @@ export async function getCompressed(symbol, interval, limit = 500) {
 }
 
 export async function getPriceRange(symbol, interval, limit) {
-  const redisKey = key("priceRange", symbol, interval, limit);
+  const redisKey = await versionedKey("priceRange", symbol, interval, limit);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;

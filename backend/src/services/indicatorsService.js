@@ -1,11 +1,18 @@
 import { db } from "../db.js";
-import { getCache, setCache } from "../redisClient.js";
+import { getCache, setCache, getNamespaceVersion } from "../redisClient.js";
 
 const TTL = 5; // indicadores mudam pouco, 5s é ideal
 
 // Helper para chave Redis
 function key(...parts) {
   return ["ind", ...parts].join(":");
+}
+
+const VERSION_NS = "candles";
+
+async function versionedKey(type, symbol, interval, ...parts) {
+  const version = await getNamespaceVersion(VERSION_NS, symbol, interval);
+  return key(type, symbol, interval, version, ...parts);
 }
 
 // Helper para extrair closes numéricos
@@ -17,7 +24,7 @@ function getNumericArray(rows) {
  *       SMA
  * ===================== */
 export async function getSMA(symbol, interval, period) {
-  const redisKey = key("sma", symbol, interval, period);
+  const redisKey = await versionedKey("sma", symbol, interval, period);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -41,7 +48,7 @@ export async function getSMA(symbol, interval, period) {
  *       EMA
  * ===================== */
 export async function getEMA(symbol, interval, period) {
-  const redisKey = key("ema", symbol, interval, period);
+  const redisKey = await versionedKey("ema", symbol, interval, period);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -68,7 +75,7 @@ export async function getEMA(symbol, interval, period) {
  *        RSI
  * ===================== */
 export async function getRSI(symbol, interval, period) {
-  const redisKey = key("rsi", symbol, interval, period);
+  const redisKey = await versionedKey("rsi", symbol, interval, period);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -103,7 +110,7 @@ export async function getRSI(symbol, interval, period) {
  *        MACD
  * ===================== */
 export async function getMACD(symbol, interval) {
-  const redisKey = key("macd", symbol, interval);
+  const redisKey = await versionedKey("macd", symbol, interval);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;
@@ -119,7 +126,7 @@ export async function getMACD(symbol, interval) {
  *     Bollinger Bands
  * ===================== */
 export async function getBB(symbol, interval, period = 20) {
-  const redisKey = key("bb", symbol, interval, period);
+  const redisKey = await versionedKey("bb", symbol, interval, period);
 
   const cached = await getCache(redisKey);
   if (cached) return cached;

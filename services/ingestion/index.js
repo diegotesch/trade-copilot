@@ -1,17 +1,19 @@
 import { CONFIG } from "./config.js";
 import { getCandles } from "./binance.js";
 import { db } from "./db.js";
+import { bumpCandlesVersion, emitCandleUpdate } from "./redisClient.js";
+import { logger } from "./logger.js";
 
 // Aguarda banco ficar disponível (retry)
 async function waitForDB() {
   while (true) {
     try {
-      console.log("⏳ Tentando conectar ao DB...");
+      logger.info("⏳ Tentando conectar ao DB...");
       await db.query("SELECT NOW()");
-      console.log("✅ DB conectado!");
+      logger.info("✅ DB conectado!");
       return;
     } catch (err) {
-      console.log("❌ DB indisponível, tentando novamente em 3s...");
+      logger.warn({ err }, "❌ DB indisponível, tentando novamente em 3s...");
       await new Promise(res => setTimeout(res, 3000));
     }
   }
@@ -42,13 +44,14 @@ async function saveCandlesBatch(candles) {
 
   try {
     await db.query(query, params);
+    logger.debug({ batchSize: candles.length }, "💾 Batch salvo");
   } catch (err) {
-    console.error("❌ Erro ao salvar batch:", err?.message ?? err);
+    logger.error({ err }, "❌ Erro ao salvar batch");
   }
 }
 
 async function cycle() {
-  console.log(`🚀 Iniciando ciclo às ${new Date().toISOString()}`);
+  logger.info({ at: new Date().toISOString() }, "🚀 Iniciando ciclo");
 
   for (const symbol of CONFIG.symbols) {
     for (const interval of CONFIG.intervals) {
@@ -56,22 +59,30 @@ async function cycle() {
         const candles = await getCandles(symbol, interval);
 
         if (!Array.isArray(candles)) {
-          console.error(`⚠ Resposta inválida da API para ${symbol} (${interval})`);
-          console.error("Conteúdo recebido:", candles);
+          logger.warn({ symbol, interval, payload: candles }, "⚠ Resposta inválida da API");
           continue;
         }
 
         await saveCandlesBatch(candles);
+        await bumpCandlesVersion(symbol, interval);
+        await emitCandleUpdate(symbol, interval);
 
-        console.log(`✓ ${symbol} [${interval}] → ${candles.length} candles salvos`);
+        logger.info({
+          symbol,
+          interval,
+          candles: candles.length
+        }, "✓ Candles salvos e cache invalidado");
       } catch (err) {
-        console.error(`❌ Erro em ${symbol} ${interval}:`, err?.message ?? err);
-        console.error("🔍 Detalhes completos do erro:", JSON.stringify(err, null, 2));
+        logger.error({
+          symbol,
+          interval,
+          err
+        }, "❌ Erro durante ingestão");
       }
     }
   }
 
-  console.log("⏳ Ciclo concluído.\n");
+  logger.info("⏳ Ciclo concluído.");
 }
 
 async function main() {
