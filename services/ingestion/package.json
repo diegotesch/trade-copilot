@@ -1,0 +1,10 @@
+{
+    "name": "ingestion",
+    "version": "1.0.0",
+    "type": "module",
+    "dependencies": {
+      "axios": "^1.6.0",
+      "pg": "^8.11.3"
+    }
+  }
+  

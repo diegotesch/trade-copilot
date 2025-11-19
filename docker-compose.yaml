@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: timescaledb
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: market
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+    restart: always
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@local.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - timescaledb
+    restart: always
+
+  ingestion:
+    build: ./services/ingestion
+    container_name: ingestion
+    depends_on:
+      - timescaledb
+    environment:
+      PGHOST: timescaledb
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: market
+      PGPORT: 5432
+    restart: always
+    command: ["node", "index.js"]
+
+  backend:
+    build: ./backend
+    container_name: backend
+    ports:
+      - "3001:3000"
+    depends_on:
+      - timescaledb
+    restart: always
+
+volumes:
+  timescale_data:
