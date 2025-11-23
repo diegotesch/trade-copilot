@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import pinoHttp from "pino-http";
 import { createServer } from "http";
 import health from "./routes/health.js";
@@ -14,7 +15,19 @@ import { recordHttpMetric } from "./metrics.js";
 import { initWebsocketServer } from "./ws/hub.js";
 import { startCandleListener } from "./ws/candlesListener.js";
 
+const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:8100").split(",").map(o => o.trim());
+
 const app = express();
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    logger.warn({ origin }, "CORS bloqueado para origem não autorizada");
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true
+}));
 app.use(express.json());
 app.use(pinoHttp({ logger }));
 

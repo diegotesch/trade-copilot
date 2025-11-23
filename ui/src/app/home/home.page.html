@@ -1,0 +1,107 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Trade Copilot</ion-title>
+    <ion-buttons slot="end">
+      <ion-chip [color]="wsStatusColor" outline="true">
+        <ion-label>WS {{ wsState }}</ion-label>
+      </ion-chip>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
+    <ion-refresher-content refreshingSpinner="circles"></ion-refresher-content>
+  </ion-refresher>
+
+  <ion-card>
+    <ion-card-header>
+      <ion-card-title>Estado do backend</ion-card-title>
+      <ion-card-subtitle>{{ healthTimestamp | date:'short' }}</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-item lines="none">
+        <ion-label>Status</ion-label>
+        <ion-badge [color]="healthStatus === 'ok' ? 'success' : 'warning'" slot="end">
+          {{ healthStatus }}
+        </ion-badge>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-label>Último update WS</ion-label>
+        <ion-note slot="end">
+          {{ lastUpdate ? (lastUpdate | date:'mediumTime') : '—' }}
+        </ion-note>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card *ngIf="latestCandle">
+    <ion-card-header>
+      <ion-card-title>{{ symbol }} • {{ interval }}</ion-card-title>
+      <ion-card-subtitle>{{ latestCandle.open_time | date:'medium' }}</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-grid>
+        <ion-row>
+          <ion-col size="6">
+            <p class="label">Preço</p>
+            <p class="value">{{ latestCandle.close | number:'1.2-2' }}</p>
+          </ion-col>
+          <ion-col size="6">
+            <p class="label">Volume</p>
+            <p class="value">{{ latestCandle.volume }}</p>
+          </ion-col>
+        </ion-row>
+        <ion-row>
+          <ion-col size="4"><p class="label">Alta</p><p>{{ latestCandle.high }}</p></ion-col>
+          <ion-col size="4"><p class="label">Baixa</p><p>{{ latestCandle.low }}</p></ion-col>
+          <ion-col size="4"><p class="label">Abertura</p><p>{{ latestCandle.open }}</p></ion-col>
+        </ion-row>
+      </ion-grid>
+    </ion-card-content>
+  </ion-card>
+
+  <ion-card *ngIf="indicatorEntries.length">
+    <ion-card-header>
+      <ion-card-title>Indicadores</ion-card-title>
+    </ion-card-header>
+    <ion-list>
+      <ion-item *ngFor="let item of indicatorEntries">
+        <ion-label>{{ item.label }}</ion-label>
+        <ion-note slot="end">{{ item.value }}</ion-note>
+      </ion-item>
+    </ion-list>
+  </ion-card>
+
+  <ion-card *ngIf="metrics">
+    <ion-card-header>
+      <ion-card-title>Métricas rápidas</ion-card-title>
+      <ion-card-subtitle>{{ metrics.timestamp | date:'mediumTime' }}</ion-card-subtitle>
+    </ion-card-header>
+    <ion-card-content>
+      <ion-grid>
+        <ion-row>
+          <ion-col>
+            <p class="label">Cache hits</p>
+            <p class="value">{{ metrics.cache.hits }}</p>
+          </ion-col>
+          <ion-col>
+            <p class="label">Cache miss</p>
+            <p class="value">{{ metrics.cache.misses }}</p>
+          </ion-col>
+          <ion-col>
+            <p class="label">DB avg (ms)</p>
+            <p class="value">{{ metrics.db.avgMs | number:'1.0-0' }}</p>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+      <ion-item *ngFor="let stat of (metrics?.http | keyvalue)">
+        <ion-label>
+          {{ stat.key }}
+          <p>{{ stat.value.count }} requisições</p>
+        </ion-label>
+        <ion-note slot="end">{{ stat.value.avgMs | number:'1.0-0' }} ms</ion-note>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
+</ion-content>

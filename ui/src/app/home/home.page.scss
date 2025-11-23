@@ -1,0 +1,17 @@
+:host {
+  ion-card {
+    margin: 16px;
+  }
+
+  .label {
+    font-size: 0.75rem;
+    color: var(--ion-color-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .value {
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+}
